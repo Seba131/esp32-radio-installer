@@ -9,9 +9,10 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
 
-  <!-- ESP Web Tools -->
+  <!-- ESP Web Tools - wersja PRZYPIETA: nizej czytamy wewnetrzne pola okna
+       instalacji (_installState). Przed podbiciem sprawdz je w nowej wersji. -->
   <script type="module"
-          src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js"></script>
+          src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js"></script>
 
   <style>
     :root { color-scheme: light dark; }
@@ -343,6 +344,25 @@
     @keyframes flash-pulse {
       0%,100% { border-color: rgba(255,150,0,0.8); }
       50%      { border-color: rgba(255,220,0,1.0); }
+    }
+
+    /* ostrzezenie jako popover: warstwa nad oknem instalacji */
+    .flash-warn[popover] { margin: 0; right: auto; bottom: auto; height: fit-content; }
+
+    /* biblioteka jeszcze nie zaladowana / zablokowana - bez sprzecznych komunikatow */
+    esp-web-install-button:not(:defined) > [slot="unsupported"],
+    esp-web-install-button:not(:defined) > [slot="not-allowed"] { display: none; }
+
+    .term-row input { min-width: 0; }
+    details.help { overflow-wrap: anywhere; }
+
+    @media (max-width: 480px) {
+      body { padding: 8px; flex-direction: column; }
+      .card { padding: 16px; }
+      details.help { padding: 4px 10px; }
+      .lang-bar { position: static; justify-content: center; margin-bottom: 12px; }
+      /* liczniki pod karta zamiast na tresci (!important: style sa w atrybutach) */
+      #_build, #_ic, #_stats { position: static !important; margin-top: 6px; }
     }
   </style>
 </head>
@@ -835,15 +855,13 @@
     };
 
     // MutationObserver na każdym nowym shadow root
-    // Zapisujemy też referencje do shadow rootów — potrzebne do detekcji błędu instalacji
-    window._espShadowRoots = window._espShadowRoots || [];
     let busy = false;
     const orig = Element.prototype.attachShadow;
     Element.prototype.attachShadow = function (init) {
+      const host = this;
       const shadow = orig.call(this, init);
-      window._espShadowRoots.push(shadow);   // zachowaj referencję (nawet dla closed)
       new MutationObserver(function () {
-        if (busy || window.currentLang === 'en') return;
+        if (busy || window.currentLang === 'en' || host.tagName === 'EWT-CONSOLE') return;
         busy = true;
         window._espPL.patchLabels(shadow);
         window._espPL.patchShadow(shadow);
@@ -964,6 +982,19 @@
         Wgrywanie działa tylko przez połączenie HTTPS.
       </span>
     </esp-web-install-button>
+    <p class="unsupported" id="ewt-error" data-i18n="ewt-error" hidden>Nie udało się załadować modułu instalatora. Sprawdź internet i blokery reklam, potem odśwież stronę.</p>
+    <script>
+    (function () {
+      var el = document.getElementById('ewt-error');
+      if (!window.customElements) return;
+      var t = setTimeout(function () {
+        if (!customElements.get('esp-web-install-button')) el.hidden = false;
+      }, 15000);
+      customElements.whenDefined('esp-web-install-button').then(function () {
+        clearTimeout(t); el.hidden = true;
+      });
+    })();
+    </script>
 
     <ol class="steps" data-i18n-html="steps">
       <li>Podłącz ESP32-S3 N16R8 kablem USB do komputera.</li>
@@ -1622,6 +1653,8 @@
       if (cls) span.className = cls;
       span.textContent = text;
       out.appendChild(span);
+      // limit - bez niego przy zalewie logow karta zaczyna sie przycinac
+      while (out.childElementCount > 3000) out.firstElementChild.remove();
       if (stick) out.scrollTop = out.scrollHeight;
     }
     function sys(msg) { append('\n=== ' + msg + ' ===\n', 'sys'); }
@@ -1655,18 +1688,28 @@
     }
 
     async function readLoop() {
-      const decoder = new TextDecoderStream();
-      readableClosed = port.readable.pipeTo(decoder.writable).catch(() => {});
-      reader = decoder.readable.getReader();
-      try {
-        while (keepReading) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          if (value) append(value);
+      const p = port;
+      let errors = 0;
+      // Po bledzie niekrytycznym (np. FramingError) port daje NOWY strumien
+      // readable - czytamy dalej. Po odpieciu kabla readable === null.
+      while (keepReading && port === p && p.readable && errors < 20) {
+        try {
+          const decoder = new TextDecoderStream();
+          readableClosed = p.readable.pipeTo(decoder.writable).catch(() => {});
+          reader = decoder.readable.getReader();
+          while (keepReading) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            if (value) { errors = 0; append(value); }
+          }
+        } catch (e) {
+          if (keepReading) sys('Błąd odczytu: ' + e.message);
         }
-      } catch (e) {
-        if (keepReading) sys('Połączenie przerwane: ' + e.message);
+        errors++;
+        await readableClosed;
       }
+      // petla skonczyla sie sama (nie przez "Rozlacz") - posprzataj
+      if (keepReading && port === p) await disconnect();
     }
 
     async function disconnect() {
@@ -1684,7 +1727,8 @@
       if (!writer) { sys('Najpierw kliknij „Połącz”.'); return; }
       try {
         await writer.write(new TextEncoder().encode(cmd + '\n'));
-        append('> ' + cmd + '\n', 'sent');
+        // haslo WiFi nie moze trafic do logow, ktore uzytkownik kopiuje na forum
+        append('> ' + cmd.replace(/^(\s*wifi\s+set\s+).*/i, '$1*** (ukryte)') + '\n', 'sent');
       } catch (e) {
         sys('Błąd wysyłania: ' + e.message);
       }
@@ -1753,6 +1797,7 @@
       'variant-hint':       'Niepewny, który masz ekran? Sprawdź oznaczenie na płytce wyświetlacza lub w opisie zakupu — wgranie złego wariantu nie uszkodzi urządzenia, ale ekran nie będzie działał poprawnie do czasu ponownego wgrania właściwego.',
       'variant-oled-note':  '💡 Pierwsze dwa przyciski dotyczą zwykłego devkitu ESP32-S3 N16R8 z osobno podłączonym wyświetlaczem TFT SPI (ST7789/ILI9341/ILI9488). Masz wyświetlacz <b>OLED</b> — SSD1306 (0.96" I2C), SSD1309 (2.42" I2C), SH1106 (1.3" I2C) lub SSD1322 (3.12" SPI, skala szarości)? Obsługiwany identycznie w obu tych wariantach — wybierz dowolny, a typ wyświetlacza ustawisz później w panelu WWW urządzenia. Trzeci i czwarty przycisk (Waveshare LCD 1.9 / ESP32-1732S019) to osobne, gotowe płytki ze zintegrowanym ekranem — powyższe nie ma do nich zastosowania. Piąty przycisk (NV3007 2.79") to znowu zwykły devkit, z paskowym modułem NV3007 podłączonym pod te same piny co ST7789.',
       'author-label':     'Autor:',
+      'ewt-error':        'Nie udało się załadować modułu instalatora. Sprawdź internet i blokery reklam, potem odśwież stronę.',
       'subtitle':         'Wgraj firmware bezpośrednio z przeglądarki — bez instalowania żadnych programów.',
       'ports-title':      '📌 Uwaga: płytka ma DWA gniazda USB — to ważne, do którego podłączysz!',
       'port-uart':        '<span class="tag">Port „UART”</span><small>gniazdo z mostkiem USB-UART</small>✅ Wgrywanie firmware (wolniejsze)<br>✅ Logi i komendy (terminal)<br><b>👉 Podłącz tutaj — działa do wszystkiego</b>',
@@ -1796,6 +1841,7 @@
       'variant-hint':       'Not sure which screen you have? Check the label on the display board or your purchase listing — flashing the wrong variant won\'t damage the device, but the screen won\'t work correctly until you flash the right one.',
       'variant-oled-note':  '💡 The first two buttons are for a regular ESP32-S3 N16R8 devkit with a separately wired SPI TFT display (ST7789/ILI9341/ILI9488). Have an <b>OLED</b> display — SSD1306 (0.96" I2C), SSD1309 (2.42" I2C), SH1106 (1.3" I2C) or SSD1322 (3.12" SPI, grayscale)? Supported identically in both of those — pick either one, then set the display type later in the device\'s web panel. The third and fourth buttons (Waveshare LCD 1.9 / ESP32-1732S019) are separate, ready-made boards with an integrated screen — the above doesn\'t apply to them. The fifth button (NV3007 2.79") is again a regular devkit, with an NV3007 bar module wired to the same pins as ST7789.',
       'author-label':     'Author:',
+      'ewt-error':        'The installer module could not be loaded. Check your internet connection and ad blockers, then reload the page.',
       'subtitle':         'Flash firmware directly from your browser — no software installation required.',
       'ports-title':      '📌 Note: the board has TWO USB ports — it matters which one you use!',
       'port-uart':        '<span class="tag">Port "UART"</span><small>socket with USB-UART bridge</small>✅ Firmware flashing (slower)<br>✅ Logs and commands (terminal)<br><b>👉 Use this port — works for everything</b>',
@@ -1839,6 +1885,7 @@
       'variant-hint':       'Vous ne savez pas quel écran vous avez ? Vérifiez l\'étiquette sur la carte de l\'écran ou la description d\'achat — flasher la mauvaise variante n\'endommagera pas l\'appareil, mais l\'écran ne fonctionnera pas correctement tant que vous n\'aurez pas flashé la bonne.',
       'variant-oled-note':  '💡 Les deux premiers boutons concernent un devkit ESP32-S3 N16R8 classique avec un écran TFT SPI connecté séparément (ST7789/ILI9341/ILI9488). Vous avez un écran <b>OLED</b> — SSD1306 (0.96" I2C), SSD1309 (2.42" I2C), SH1106 (1.3" I2C) ou SSD1322 (3.12" SPI, niveaux de gris) ? Pris en charge à l\'identique dans ces deux variantes — choisissez n\'importe laquelle, puis définissez le type d\'écran plus tard dans le panneau web de l\'appareil. Les troisième et quatrième boutons (Waveshare LCD 1.9 / ESP32-1732S019) sont des cartes séparées, prêtes à l\'emploi, avec écran intégré — ce qui précède ne s\'applique pas à elles. Le cinquième bouton (NV3007 2.79") est de nouveau un devkit classique, avec un module barre NV3007 branché sur les mêmes broches que le ST7789.',
       'author-label':     'Auteur :',
+      'ewt-error':        'Impossible de charger le module d’installation. Vérifiez la connexion et les bloqueurs de publicité, puis rechargez la page.',
       'subtitle':         'Flashez le firmware directement depuis votre navigateur — sans installer aucun logiciel.',
       'ports-title':      '📌 Remarque : la carte a DEUX ports USB — le choix est important !',
       'port-uart':        '<span class="tag">Port « UART »</span><small>prise avec pont USB-UART</small>✅ Flashage du firmware (plus lent)<br>✅ Journaux et commandes (terminal)<br><b>👉 Utilisez ce port — fonctionne pour tout</b>',
@@ -1882,6 +1929,7 @@
       'variant-hint':       'Не впевнені, який у вас екран? Перевірте маркування на платі дисплея або в описі покупки — прошивка не того варіанту не пошкодить пристрій, але екран не працюватиме правильно, поки ви не прошиєте правильний.',
       'variant-oled-note':  '💡 Перші дві кнопки стосуються звичайного девкіта ESP32-S3 N16R8 з окремо підключеним дисплеєм TFT SPI (ST7789/ILI9341/ILI9488). У вас дисплей <b>OLED</b> — SSD1306 (0.96" I2C), SSD1309 (2.42" I2C), SH1106 (1.3" I2C) чи SSD1322 (3.12" SPI, відтінки сірого)? Підтримується однаково в обох цих варіантах — виберіть будь-який, а тип дисплея встановите пізніше в веб-панелі пристрою. Третя і четверта кнопки (Waveshare LCD 1.9 / ESP32-1732S019) — це окремі готові плати з інтегрованим екраном — вищесказане до них не стосується. П\'ята кнопка (NV3007 2.79") — знову звичайний девкіт зі смуговим модулем NV3007, підключеним до тих самих пінів, що й ST7789.',
       'author-label':     'Автор:',
+      'ewt-error':        'Не вдалося завантажити модуль інсталятора. Перевірте інтернет і блокувальники реклами, потім оновіть сторінку.',
       'subtitle':         'Прошийте firmware прямо з браузера — без встановлення жодного програмного забезпечення.',
       'ports-title':      '📌 Увага: плата має ДВА порти USB — важливо, який ви використовуєте!',
       'port-uart':        '<span class="tag">Порт «UART»</span><small>гніздо з мостом USB-UART</small>✅ Прошивка firmware (повільніше)<br>✅ Логи та команди (термінал)<br><b>👉 Підключайте сюди — працює для всього</b>',
@@ -1971,7 +2019,13 @@
         if (el.shadowRoot) patchRoot(el.shadowRoot);
       });
     }
-    setInterval(function () { patchRoot(document.body); }, 150);
+    // Tylko okna biblioteki - strona ma wlasne tlumaczenia, a logi z urzadzenia
+    // (terminal strony i ewt-console) musza zostac nietkniete.
+    setInterval(function () {
+      document.querySelectorAll('ewt-install-dialog, ewt-no-port-picked-dialog').forEach(function (d) {
+        if (d.shadowRoot) patchRoot(d.shadowRoot);
+      });
+    }, 150);
   })();
   </script>
 
@@ -2051,32 +2105,12 @@
   // ===== Auto-zamknij dialog + timer 90s (połączone) =====
   (function () {
 
-    // Wspólna rekurencja shadow DOM — jedna definicja dla obu logik
-    function scanShadow(root) {
-      var t = root.textContent || '';
-      root.querySelectorAll('*').forEach(function (el) {
-        if (el.shadowRoot) t += scanShadow(el.shadowRoot);
-      });
-      return t;
-    }
-
     // ── Logika 1: wykryj "Installation failed" i pokaż nasz przycisk ──────────
-    var failed = false;
     var failDlg = null;   // element <dialog> z przyciskiem "Zamknij"
 
-    // Skanuje WSZYSTKIE zapisane shadow rooty (w tym closed), nie tylko te dostępne
-    // przez el.shadowRoot. Dzięki temu działa nawet gdy esp-web-tools używa
-    // nested shadow DOM lub closed shadow roots.
-    function scanAllShadowRoots() {
-      var t = '';
-      (window._espShadowRoots || []).forEach(function (sr) {
-        try { t += sr.textContent || ''; } catch (e) {}
-      });
-      return t;
-    }
-
     function showFailDialog() {
-      if (failDlg) return;
+      if (failDlg && failDlg.open) return;
+      hideFailDialog();   // zamkniete np. podwojnym Esc - utworz od nowa
       // Styl backdrop i pozycja
       if (!document.getElementById('_fds')) {
         var ss = document.createElement('style');
@@ -2115,80 +2149,48 @@
       failDlg = null;
     }
 
-    // ── Logika 2: timer 90s — wykrywa zawieszenie wgrywania ──────────────────
-    var STUCK_MS     = 90000;
-    var FLASH_STATES = ['Kasowanie danych', 'Instalowanie', 'Wgrywanie',
-                        'Erasing', 'Installing', 'Writing',
-                        'Effacement', 'Installation en cours', 'Écriture'];
+    // ── Stan instalacji ───────────────────────────────────────────────────────
+    // Okno esp-web-tools (<ewt-install-dialog>) jest doklejane do <body>, a nie
+    // do przycisku. Czytamy jego stan zamiast napisow - dziala w kazdym jezyku.
+    // Stany: initializing, preparing, erasing, writing, finished, error.
+    function installState() {
+      var d = document.querySelector('ewt-install-dialog');
+      if (!d || d.getAttribute('state') !== 'INSTALL' || !d._installConfirmed) return null;
+      return (d._installState && d._installState.state) || 'initializing';
+    }
 
-    // ── Logika 3: wykryj zakonczona instalacje (licznik w rogu) ──────────────
-    // "Installation complete!" (ekran koncowy z konfetti) pojawia sie DOPIERO
-    // po dodatkowej probie wykrycia obslugi Wi-Fi-przez-USB (Improv), ktorej
-    // nasz firmware nie implementuje - wiec ten ekran renderuje sie z kilku-
-    // sekundowym opoznieniem po faktycznym zakonczeniu zapisu (uzytkownik moze
-    // zamknac karte wczesniej, zanim sie pojawi). "Wrapping up"/"Kończenie..."
-    // to etykieta paska postepu pokazywana NATYCHMIAST po udanym zapisie
-    // (przed ta proba Improv) - dużo pewniejszy i wczesniejszy sygnal sukcesu.
-    // Oba zestawy trzymane jako redundancja (dowolny wystarczy).
-    var installCounted = false;
-    var SUCCESS_STATES = [
-      'Wrapping up', 'Kończenie...', 'Finalisation...', 'Завершення...',
-      'Installation complete!', 'All done!', 'Done!',
-      'Instalacja zakończona!', 'Wszystko gotowe!', 'Gotowe!',
-      'Installation terminée !', 'Tout est prêt !', 'Terminé !',
-      'Встановлення завершено!', 'Усе готово!', 'Готово!'
-    ];
-    var startTime = null;
-    var warned    = false;
-
-    function isFlashing(btnEl) {
-      // Skanujemy TYLKO shadow DOM przycisku — NIE document.body.
-      // Div #flash-warning zawiera tekst "Wgrywanie" w swoim HTML,
-      // więc skanowanie document.body tworzyłoby pętlę: ostrzeżenie pokazane
-      // → isFlashing()=true → startTime utrzymany → ostrzeżenie pojawia się
-      // ponownie 90s po ukryciu.
-      if (!btnEl || !btnEl.shadowRoot) return false;
-      var t = scanShadow(btnEl.shadowRoot);
-      return FLASH_STATES.some(function (s) { return t.indexOf(s) !== -1; });
+    // ── Logika 2: ostrzezenie po 90 s (wgrywanie utknelo) ─────────────────────
+    var STUCK_MS   = 90000;
+    var startTime  = null;
+    var warned     = false;
+    var warnEl     = document.getElementById('flash-warning');
+    var usePopover = !!(warnEl && warnEl.showPopover);
+    if (warnEl) {
+      document.body.appendChild(warnEl);   // poza .card (backdrop-filter psul "fixed")
+      if (usePopover) { warnEl.setAttribute('popover', 'manual'); warnEl.hidden = false; }
     }
 
     function showWarning() {
-      var el = document.getElementById('flash-warning');
-      if (el) el.hidden = false;
       warned = true;
+      if (!warnEl) return;
+      if (usePopover) { try { warnEl.showPopover(); } catch (e) {} }
+      else warnEl.hidden = false;
     }
 
     function hideWarning() {
-      var el = document.getElementById('flash-warning');
-      if (el) el.hidden = true;
       startTime = null;
-      warned    = false;
+      if (!warned) return;
+      warned = false;
+      if (usePopover) { try { warnEl.hidePopover(); } catch (e) {} }
+      else warnEl.hidden = true;
     }
 
-    // Jeden interwał obsługuje obie logiki (auto-close: każdy tick; flash-warn: co 10 ticków)
-    var flashTick = 0;
+    var installCounted = false;
     setInterval(function () {
-      var btnEl = document.querySelector('esp-web-install-button');
+      var state = installState();
 
-      if (!btnEl || !btnEl.shadowRoot) {
-        // Komponent zniknął lub jeszcze nie załadowany
-        failed = false;
-        if (startTime) hideWarning();
-        return;
-      }
-
-      // Skanuj WSZYSTKIE shadow rooty (zapisane przez monkey-patch attachShadow)
-      var t            = scanAllShadowRoots() || scanShadow(btnEl.shadowRoot);
-      var dialogEmpty  = !t.trim();
-      var isFailed     = t.indexOf('Installation failed')         !== -1 ||
-                         t.indexOf('Instalacja nie powiodła się') !== -1 ||
-                         t.indexOf('Échec de l\'installation')    !== -1;
-      var isConnecting = t.indexOf('Connecting')                   !== -1 ||
-                         t.indexOf('Łączenie z urządzeniem')      !== -1 ||
-                         t.indexOf('Connexion à l\'appareil')     !== -1;
-
-      // Zlicz udana instalacje - raz na wejscie strony (patrz Logika 3 wyzej)
-      if (!installCounted && SUCCESS_STATES.some(function (s) { return t.indexOf(s) !== -1; })) {
+      // Zlicz udana instalacje - raz na wejscie strony
+      if (!installCounted && state === 'finished') {
         installCounted = true;
         if (window._ctrBump) window._ctrBump();
         // Osobny licznik TYLKO dla instalacji przez ta strone (odroznia od
@@ -2197,32 +2199,22 @@
         if (window._ctrBumpWeb) window._ctrBumpWeb();
       }
 
-      // Pokaż/ukryj <dialog> z przyciskiem (showModal → top layer, zawsze nad dialogiem esp-web-tools)
-      if (isFailed) {
-        failed = true;
-        showFailDialog();
-      } else {
-        hideFailDialog();
-        if (dialogEmpty || isConnecting) failed = false;
-      }
+      // Nasz <dialog> z przyciskiem (showModal -> top layer, nad dialogiem esp-web-tools)
+      if (state === 'error') showFailDialog(); else hideFailDialog();
 
-      // Flash-warn (co ~1000 ms = 10 ticków × 100 ms)
-      if (++flashTick >= 10) {
-        flashTick = 0;
-        if (isFlashing(btnEl)) {
-          if (!startTime) startTime = Date.now();
-          if (!warned && (Date.now() - startTime) >= STUCK_MS) showWarning();
-        } else {
-          if (startTime) hideWarning();
-        }
+      if (state && state !== 'finished' && state !== 'error') {
+        if (!startTime) startTime = Date.now();
+        if (!warned && Date.now() - startTime >= STUCK_MS) showWarning();
+      } else {
+        hideWarning();
       }
-    }, 100);
+    }, 250);
   })();
   </script>
 
   <!-- Numer builda — widoczny przy błędzie żeby potwierdzić wersję kodu -->
   <div id="_build" style="position:fixed;bottom:4px;right:8px;font-size:10px;
-       opacity:.4;color:#fff;pointer-events:none;z-index:1">build #12</div>
+       opacity:.4;color:#fff;pointer-events:none;z-index:1">build #13</div>
   <div id="_ic" style="position:fixed;bottom:26px;right:8px;font-size:15px;
        font-weight:700;color:#fff;background:rgba(0,0,0,.45);border-radius:8px;
        padding:2px 8px;pointer-events:none;z-index:1">…</div>
