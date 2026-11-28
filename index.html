@@ -367,8 +367,20 @@
       .card { padding: 16px; }
       details.help { padding: 4px 10px; }
       .lang-bar { position: static; justify-content: center; margin-bottom: 12px; }
-      /* liczniki pod karta zamiast na tresci (!important: style sa w atrybutach) */
+    }
+
+    /* liczniki pod karta zamiast na tresci (!important: style sa w atrybutach) */
+    @media (max-width: 1100px) {
+      body { flex-direction: column; }
       #_build, #_ic, #_stats { position: static !important; margin-top: 6px; }
+    }
+
+    @media (max-width: 360px) {
+      .author { font-size: 0.82rem; }
+    }
+    /* bardzo male okno: sam naglowek i zdanie o procentach, bez listy porad */
+    @media (max-width: 420px) and (max-height: 600px) {
+      .flash-warn ul { display: none; }
     }
   </style>
 </head>
@@ -1678,13 +1690,17 @@
         sys('Twoja przeglądarka nie obsługuje Web Serial. Użyj Chrome lub Edge na komputerze.');
         return;
       }
+      let opened = false;
       try {
         port = await navigator.serial.requestPort();
         await port.open({ baudRate: 115200 });
+        opened = true;
         writer = port.writable.getWriter();  // musi być w tym samym try — port.writable może być null
       } catch (e) {
         sys('Nie udało się otworzyć portu: ' + e.message);
-        if (port) { try { await port.close(); } catch (_) {} port = null; }
+        // zamykamy tylko port otwarty przez NAS (mogl byc otwarty przez instalator)
+        if (port && opened) { try { await port.close(); } catch (_) {} }
+        port = null;
         writer = null;
         return;
       }
@@ -1730,12 +1746,20 @@
       sys('Rozłączono.');
     }
 
+    // Haslo WiFi nie moze trafic do logow, ktore uzytkownik kopiuje na forum.
+    // Ukrywane jest wszystko po kazdej komendzie "wifi ..." spoza bezpiecznej
+    // listy - takze z literowka ("wifiset", "wifi st") i wklejonym ">".
+    function maskSecrets(cmd) {
+      const m = cmd.match(/^([\s>]*wi\s*fi\s*)(\S*)(.*)$/i);
+      if (!m || !m[3].trim() || /^(list|status|clear|save|connect)$/i.test(m[2])) return cmd;
+      return m[1] + m[2] + ' ***';
+    }
+
     async function send(cmd) {
       if (!writer) { sys('Najpierw kliknij „Połącz”.'); return; }
       try {
         await writer.write(new TextEncoder().encode(cmd + '\n'));
-        // haslo WiFi nie moze trafic do logow, ktore uzytkownik kopiuje na forum
-        append('> ' + cmd.replace(/^(\s*wifi\s+set\s+).*/i, '$1*** (ukryte)') + '\n', 'sent');
+        append('> ' + maskSecrets(cmd) + '\n', 'sent');
       } catch (e) {
         sys('Błąd wysyłania: ' + e.message);
       }
@@ -2173,7 +2197,10 @@
     // Liczony jest czas od ostatniej zmiany etapu/procentu, NIE caly czas
     // instalacji - zdrowe wgrywanie przez UART (115200) trwa okolo 3 minut.
     var STUCK_MS   = 90000;
-    var ERASE_MS   = 240000;   // kasowanie nie raportuje postepu
+    // Etapy bez procentow: kasowanie (biblioteka i tak przerywa je po 120 s)
+    // i przygotowanie (pobieranie ok. 2 MB - na wolnym laczu trwa dlugo).
+    var ERASE_MS   = 135000;
+    var PREPARE_MS = 300000;
     var lastKey    = null;
     var startTime  = null;
     var warned     = false;
@@ -2221,7 +2248,7 @@
         var key  = state + ':' + (info && info.percentage);
         if (key !== lastKey) { lastKey = key; hideWarning(); }
         if (!startTime) startTime = Date.now();
-        var limit = state === 'erasing' ? ERASE_MS : STUCK_MS;
+        var limit = state === 'erasing' ? ERASE_MS : state === 'preparing' ? PREPARE_MS : STUCK_MS;
         if (!warned && Date.now() - startTime >= limit) showWarning();
       } else {
         lastKey = null;
@@ -2233,7 +2260,7 @@
 
   <!-- Numer builda — widoczny przy błędzie żeby potwierdzić wersję kodu -->
   <div id="_build" style="position:fixed;bottom:4px;right:8px;font-size:10px;
-       opacity:.4;color:#fff;pointer-events:none;z-index:1">build #15</div>
+       opacity:.4;color:#fff;pointer-events:none;z-index:1">build #16</div>
   <div id="_ic" style="position:fixed;bottom:26px;right:8px;font-size:15px;
        font-weight:700;color:#fff;background:rgba(0,0,0,.45);border-radius:8px;
        padding:2px 8px;pointer-events:none;z-index:1">…</div>
