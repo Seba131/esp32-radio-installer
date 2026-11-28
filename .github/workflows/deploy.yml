@@ -53,6 +53,7 @@ jobs:
             manifest-nv3007-xmc.json
             xmc-retry/bootloader-xmc-retry.bin
             index.html
+            autor.webp
           )
           MISSING=0
           for f in "${REQUIRED[@]}"; do

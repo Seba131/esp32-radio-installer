@@ -50,7 +50,15 @@
       letter-spacing: 0.03em;
       margin-bottom: 20px;
     }
-    .sub { opacity: 0.85; margin: 0 0 28px; font-size: 0.95rem; }
+    .sub { opacity: 0.85; margin: 0 0 14px; font-size: 0.95rem; }
+    .author {
+      display: inline-flex; align-items: center; gap: 8px;
+      margin-bottom: 28px; padding: 6px 16px 6px 14px;
+      background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 999px; font-size: 0.92rem; font-weight: 700;
+    }
+    .author span { opacity: 0.75; font-weight: 400; }
+    .author img { width: 40px; height: 40px; border-radius: 50%; margin: -4px 0 -4px -8px; flex: none; }
     esp-web-install-button {
       --esp-tools-button-color: #1a2980;
       --esp-tools-button-text-color: #fff;
@@ -863,6 +871,7 @@
       Firefox i Safari oraz telefony nie są obsługiwane.
     </p>
     <p class="sub" data-i18n="subtitle">Wgraj firmware bezpośrednio z przeglądarki — bez instalowania żadnych programów.</p>
+    <div class="author"><img src="autor.webp" alt="Karykatura autora" width="40" height="40" decoding="async"><span data-i18n="author-label">Autor:</span> Sebastian Piwowarski</div>
 
     <div class="erase-tip" style="background:rgba(255,70,70,0.16);border-color:rgba(255,90,90,0.6)" data-i18n-html="ota-warning">
       🚨 <b style="color:#ff8a8a">Masz już starszą wersję niż v1.0.4_I? Aktualizuj przez USB (tutaj), NIE przez WiFi</b><br>
@@ -1743,6 +1752,7 @@
       'xmc-toggle':       '<b>Płytka po wgraniu wpada w pętlę restartów</b> z komunikatem „XMC flash startup fail”? Zaznacz — wgra się ta sama wersja z poprawionym bootloaderem dla kości flash XMC. Na takiej płytce zaznaczaj przy każdej instalacji. Nie zaznaczaj, jeśli zwykła wersja działa.',
       'variant-hint':       'Niepewny, który masz ekran? Sprawdź oznaczenie na płytce wyświetlacza lub w opisie zakupu — wgranie złego wariantu nie uszkodzi urządzenia, ale ekran nie będzie działał poprawnie do czasu ponownego wgrania właściwego.',
       'variant-oled-note':  '💡 Pierwsze dwa przyciski dotyczą zwykłego devkitu ESP32-S3 N16R8 z osobno podłączonym wyświetlaczem TFT SPI (ST7789/ILI9341/ILI9488). Masz wyświetlacz <b>OLED</b> — SSD1306 (0.96" I2C), SSD1309 (2.42" I2C), SH1106 (1.3" I2C) lub SSD1322 (3.12" SPI, skala szarości)? Obsługiwany identycznie w obu tych wariantach — wybierz dowolny, a typ wyświetlacza ustawisz później w panelu WWW urządzenia. Trzeci i czwarty przycisk (Waveshare LCD 1.9 / ESP32-1732S019) to osobne, gotowe płytki ze zintegrowanym ekranem — powyższe nie ma do nich zastosowania. Piąty przycisk (NV3007 2.79") to znowu zwykły devkit, z paskowym modułem NV3007 podłączonym pod te same piny co ST7789.',
+      'author-label':     'Autor:',
       'subtitle':         'Wgraj firmware bezpośrednio z przeglądarki — bez instalowania żadnych programów.',
       'ports-title':      '📌 Uwaga: płytka ma DWA gniazda USB — to ważne, do którego podłączysz!',
       'port-uart':        '<span class="tag">Port „UART”</span><small>gniazdo z mostkiem USB-UART</small>✅ Wgrywanie firmware (wolniejsze)<br>✅ Logi i komendy (terminal)<br><b>👉 Podłącz tutaj — działa do wszystkiego</b>',
@@ -1785,6 +1795,7 @@
       'xmc-toggle':       '<b>Board stuck in a reboot loop after flashing</b>, showing “XMC flash startup fail”? Tick this — the same version will be flashed with a fixed bootloader for XMC flash chips. On such a board, tick it on every install. Leave it unticked if the normal version works.',
       'variant-hint':       'Not sure which screen you have? Check the label on the display board or your purchase listing — flashing the wrong variant won\'t damage the device, but the screen won\'t work correctly until you flash the right one.',
       'variant-oled-note':  '💡 The first two buttons are for a regular ESP32-S3 N16R8 devkit with a separately wired SPI TFT display (ST7789/ILI9341/ILI9488). Have an <b>OLED</b> display — SSD1306 (0.96" I2C), SSD1309 (2.42" I2C), SH1106 (1.3" I2C) or SSD1322 (3.12" SPI, grayscale)? Supported identically in both of those — pick either one, then set the display type later in the device\'s web panel. The third and fourth buttons (Waveshare LCD 1.9 / ESP32-1732S019) are separate, ready-made boards with an integrated screen — the above doesn\'t apply to them. The fifth button (NV3007 2.79") is again a regular devkit, with an NV3007 bar module wired to the same pins as ST7789.',
+      'author-label':     'Author:',
       'subtitle':         'Flash firmware directly from your browser — no software installation required.',
       'ports-title':      '📌 Note: the board has TWO USB ports — it matters which one you use!',
       'port-uart':        '<span class="tag">Port "UART"</span><small>socket with USB-UART bridge</small>✅ Firmware flashing (slower)<br>✅ Logs and commands (terminal)<br><b>👉 Use this port — works for everything</b>',
@@ -1827,6 +1838,7 @@
       'xmc-toggle':       '<b>La carte redémarre en boucle après le flash</b> avec le message « XMC flash startup fail » ? Cochez — la même version sera flashée avec un bootloader corrigé pour les puces flash XMC. Sur une telle carte, cochez à chaque installation. Ne cochez pas si la version normale fonctionne.',
       'variant-hint':       'Vous ne savez pas quel écran vous avez ? Vérifiez l\'étiquette sur la carte de l\'écran ou la description d\'achat — flasher la mauvaise variante n\'endommagera pas l\'appareil, mais l\'écran ne fonctionnera pas correctement tant que vous n\'aurez pas flashé la bonne.',
       'variant-oled-note':  '💡 Les deux premiers boutons concernent un devkit ESP32-S3 N16R8 classique avec un écran TFT SPI connecté séparément (ST7789/ILI9341/ILI9488). Vous avez un écran <b>OLED</b> — SSD1306 (0.96" I2C), SSD1309 (2.42" I2C), SH1106 (1.3" I2C) ou SSD1322 (3.12" SPI, niveaux de gris) ? Pris en charge à l\'identique dans ces deux variantes — choisissez n\'importe laquelle, puis définissez le type d\'écran plus tard dans le panneau web de l\'appareil. Les troisième et quatrième boutons (Waveshare LCD 1.9 / ESP32-1732S019) sont des cartes séparées, prêtes à l\'emploi, avec écran intégré — ce qui précède ne s\'applique pas à elles. Le cinquième bouton (NV3007 2.79") est de nouveau un devkit classique, avec un module barre NV3007 branché sur les mêmes broches que le ST7789.',
+      'author-label':     'Auteur :',
       'subtitle':         'Flashez le firmware directement depuis votre navigateur — sans installer aucun logiciel.',
       'ports-title':      '📌 Remarque : la carte a DEUX ports USB — le choix est important !',
       'port-uart':        '<span class="tag">Port « UART »</span><small>prise avec pont USB-UART</small>✅ Flashage du firmware (plus lent)<br>✅ Journaux et commandes (terminal)<br><b>👉 Utilisez ce port — fonctionne pour tout</b>',
@@ -1869,6 +1881,7 @@
       'xmc-toggle':       '<b>Плата після прошивки постійно перезавантажується</b> з повідомленням «XMC flash startup fail»? Позначте — буде прошита та сама версія з виправленим завантажувачем для мікросхем flash XMC. На такій платі позначайте при кожній установці. Не позначайте, якщо звичайна версія працює.',
       'variant-hint':       'Не впевнені, який у вас екран? Перевірте маркування на платі дисплея або в описі покупки — прошивка не того варіанту не пошкодить пристрій, але екран не працюватиме правильно, поки ви не прошиєте правильний.',
       'variant-oled-note':  '💡 Перші дві кнопки стосуються звичайного девкіта ESP32-S3 N16R8 з окремо підключеним дисплеєм TFT SPI (ST7789/ILI9341/ILI9488). У вас дисплей <b>OLED</b> — SSD1306 (0.96" I2C), SSD1309 (2.42" I2C), SH1106 (1.3" I2C) чи SSD1322 (3.12" SPI, відтінки сірого)? Підтримується однаково в обох цих варіантах — виберіть будь-який, а тип дисплея встановите пізніше в веб-панелі пристрою. Третя і четверта кнопки (Waveshare LCD 1.9 / ESP32-1732S019) — це окремі готові плати з інтегрованим екраном — вищесказане до них не стосується. П\'ята кнопка (NV3007 2.79") — знову звичайний девкіт зі смуговим модулем NV3007, підключеним до тих самих пінів, що й ST7789.',
+      'author-label':     'Автор:',
       'subtitle':         'Прошийте firmware прямо з браузера — без встановлення жодного програмного забезпечення.',
       'ports-title':      '📌 Увага: плата має ДВА порти USB — важливо, який ви використовуєте!',
       'port-uart':        '<span class="tag">Порт «UART»</span><small>гніздо з мостом USB-UART</small>✅ Прошивка firmware (повільніше)<br>✅ Логи та команди (термінал)<br><b>👉 Підключайте сюди — працює для всього</b>',
@@ -2209,7 +2222,7 @@
 
   <!-- Numer builda — widoczny przy błędzie żeby potwierdzić wersję kodu -->
   <div id="_build" style="position:fixed;bottom:4px;right:8px;font-size:10px;
-       opacity:.4;color:#fff;pointer-events:none;z-index:1">build #10</div>
+       opacity:.4;color:#fff;pointer-events:none;z-index:1">build #11</div>
   <div id="_ic" style="position:fixed;bottom:26px;right:8px;font-size:15px;
        font-weight:700;color:#fff;background:rgba(0,0,0,.45);border-radius:8px;
        padding:2px 8px;pointer-events:none;z-index:1">…</div>
