@@ -2209,10 +2209,10 @@
 
   <!-- Numer builda — widoczny przy błędzie żeby potwierdzić wersję kodu -->
   <div id="_build" style="position:fixed;bottom:4px;right:8px;font-size:10px;
-       opacity:.4;color:#fff;pointer-events:none;z-index:1">build #9</div>
+       opacity:.4;color:#fff;pointer-events:none;z-index:1">build #10</div>
   <div id="_ic" style="position:fixed;bottom:26px;right:8px;font-size:15px;
        font-weight:700;color:#fff;background:rgba(0,0,0,.45);border-radius:8px;
-       padding:2px 8px;pointer-events:none;z-index:1"></div>
+       padding:2px 8px;pointer-events:none;z-index:1">…</div>
 
   <!-- Dwa OPISANE liczniki — rozbicie licznika lacznego (_ic) powyzej na
        zrodlo: instalacja przez ta strone (Web Serial/ESP Web Tools) vs
@@ -2227,6 +2227,60 @@
   </div>
 
   <script>
+  // ===== Wspolny odczyt licznikow =====
+  // Abacus miewa dluzsze awarie (timeouty, HTTP 500 - listopad 2026). Dlatego:
+  // ostatnia udana wartosc jest pamietana w localStorage i pokazywana od razu,
+  // nieudany odczyt jest ponawiany po 3, 10 i 30 s, a blad NIGDY nie pokazuje
+  // zera. Ponawiany jest tylko odczyt (/get/) - powtorzone /hit/ mogloby
+  // policzyc te sama instalacje dwa razy.
+  window._ctrWatch = function (key, el, prefix) {
+    var BASE   = 'https://abacus.jasoncameron.dev/';
+    var PATH   = '/esp32radio-seba/' + key;
+    var DELAYS = [3000, 10000, 30000];
+    var fresh  = null;   // najwyzsza wartosc pobrana w tej wizycie
+
+    function paint(n) { if (el) el.textContent = prefix + n; }
+
+    function accept(d) {
+      if (!d || typeof d.value !== 'number') return false;
+      // spozniona odpowiedz /get/ nie moze cofnac wyniku z /hit/
+      if (fresh === null || d.value > fresh) {
+        fresh = d.value;
+        paint(fresh);
+        try { localStorage.setItem('ctr_' + key, fresh); } catch (e) {}
+      }
+      return true;
+    }
+
+    function request(op) {
+      return fetch(BASE + op + PATH, { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; });
+    }
+
+    function read(attempt) {
+      function retry() {
+        if (attempt < DELAYS.length) {
+          setTimeout(function () { read(attempt + 1); }, DELAYS[attempt]);
+        } else if (fresh === null && el && el.textContent === '…') {
+          el.textContent = prefix + '?';
+        }
+      }
+      request('get')
+        .then(function (d) { if (!accept(d)) retry(); })
+        .catch(function (e) { console.log('[counter] odczyt nieudany:', key, e); retry(); });
+    }
+
+    try {
+      var saved = parseInt(localStorage.getItem('ctr_' + key), 10);
+      if (!isNaN(saved)) paint(saved);
+    } catch (e) {}
+    read(0);
+
+    return function () { request('hit').then(accept).catch(function () {}); };
+  };
+  </script>
+
+  <script>
   // ===== Licznik ukonczonych instalacji (dyskretna liczba w rogu, bez etykiety) =====
   // Zewnetrzny darmowy licznik (abacus.jasoncameron.dev) - bez tego nie da sie liczyc
   // trafien na statycznej stronie GitHub Pages (brak wlasnego backendu). Nazwa
@@ -2239,24 +2293,7 @@
     // abacus.jasoncameron.dev - inna marka/domena, nie kojarzy sie wprost z
     // "hit counter", wiec mniejsza szansa na listach blokujacych (choc zadna
     // publiczna usluga tego typu nie jest w 100% odporna).
-    var NS  = 'esp32radio-seba';
-    var CTR = 'flash-count';
-    var el  = document.getElementById('_ic');
-
-    function show(n) { if (el && typeof n === 'number') el.textContent = '#' + n; }
-
-    // Wyswietl aktualna wartosc przy wejsciu na strone (odczyt, NIE inkrementuje).
-    fetch('https://abacus.jasoncameron.dev/get/' + NS + '/' + CTR)
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { show(d ? d.value : 0); })
-      .catch(function (e) { console.log('[counter] odczyt nieudany:', e); show(0); });
-
-    window._ctrBump = function () {
-      fetch('https://abacus.jasoncameron.dev/hit/' + NS + '/' + CTR)
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (d) { if (d) show(d.value); })
-        .catch(function () {});
-    };
+    window._ctrBump = window._ctrWatch('flash-count', document.getElementById('_ic'), '#');
   })();
   </script>
 
@@ -2269,32 +2306,10 @@
   // WiFi", flash-wifi - inkrementowany w data/index.html na radiu, nie tutaj).
   // Oba liczniki zostaly zainicjalizowane od wartosci 10 (nie od 0).
   (function () {
-    var NS       = 'esp32radio-seba';
-    var CTR_WEB  = 'flash-web';
-    var CTR_WIFI = 'flash-wifi';
-    var elWeb    = document.getElementById('_ic_web');
-    var elWifi   = document.getElementById('_ic_wifi');
-
-    function showWeb(n)  { if (elWeb  && typeof n === 'number') elWeb.textContent  = n; }
-    function showWifi(n) { if (elWifi && typeof n === 'number') elWifi.textContent = n; }
-
-    fetch('https://abacus.jasoncameron.dev/get/' + NS + '/' + CTR_WEB)
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { if (d) showWeb(d.value); })
-      .catch(function () {});
+    window._ctrBumpWeb = window._ctrWatch('flash-web', document.getElementById('_ic_web'), '');
 
     // Tylko odczyt - inkrementacja dzieje sie zdalnie z panelu WWW radia.
-    fetch('https://abacus.jasoncameron.dev/get/' + NS + '/' + CTR_WIFI)
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { if (d) showWifi(d.value); })
-      .catch(function () {});
-
-    window._ctrBumpWeb = function () {
-      fetch('https://abacus.jasoncameron.dev/hit/' + NS + '/' + CTR_WEB)
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (d) { if (d) showWeb(d.value); })
-        .catch(function () {});
-    };
+    window._ctrWatch('flash-wifi', document.getElementById('_ic_wifi'), '');
   })();
   </script>
 </body>
