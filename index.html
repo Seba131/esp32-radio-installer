@@ -349,6 +349,12 @@
     /* ostrzezenie jako popover: warstwa nad oknem instalacji */
     .flash-warn[popover] { margin: 0; right: auto; bottom: auto; height: fit-content; }
 
+    @media (max-height: 800px) {
+      .flash-warn { font-size: 0.76rem; line-height: 1.35; padding: 8px 14px; }
+      .flash-warn ul { margin-top: 4px; }
+      .flash-warn li { margin-bottom: 1px; }
+    }
+
     /* biblioteka jeszcze nie zaladowana / zablokowana - bez sprzecznych komunikatow */
     esp-web-install-button:not(:defined) > [slot="unsupported"],
     esp-web-install-button:not(:defined) > [slot="not-allowed"] { display: none; }
@@ -1625,8 +1631,8 @@
     </details>
 
     <div id="flash-warning" class="flash-warn" hidden data-i18n-html="flash-warn">
-      ⚠️ <b>Wgrywanie trwa już ponad 90 sekund — coś może być nie tak.</b><br>
-      Sprawdź poniższe i odśwież stronę:
+      ⚠️ <b>Od dłuższego czasu wgrywanie nie robi postępu — coś może być nie tak.</b><br>
+      Jeśli procenty nadal rosną, nie odświeżaj strony. Jeśli stoją, sprawdź poniższe i odśwież stronę:
       <ul>
         <li>Użyj portu <b>UART</b> (nie natywnego USB) — tylko ten działa stabilnie</li>
         <li>Sprawdź czy kabel USB przesyła dane (nie tylko ładuje)</li>
@@ -1826,7 +1832,7 @@
       'btn-send':         'Wyślij',
       'term-note':        'Działa tylko w <b>Chrome/Edge</b> na komputerze. Terminal i instalator nie mogą być połączone naraz — jeśli przed chwilą wgrywałeś firmware, odśwież stronę.',
       'note':             'Wymagana przeglądarka <b>Chrome</b> lub <b>Edge</b> na komputerze (Web Serial API).<br>Firefox i Safari oraz telefony nie są obsługiwane.',
-      'flash-warn':       '⚠️ <b>Wgrywanie trwa już ponad 90 sekund — coś może być nie tak.</b><br>Sprawdź poniższe i odśwież stronę:<ul><li>Użyj portu <b>UART</b> (nie natywnego USB) — tylko ten działa stabilnie</li><li>Sprawdź czy kabel USB przesyła dane (nie tylko ładuje)</li><li>Podłącz bezpośrednio do komputera — bez hubów USB</li><li>Wejdź ręcznie w tryb wgrywania: przytrzymaj <kbd>BOOT</kbd>, naciśnij <kbd>RST</kbd>, puść <kbd>BOOT</kbd> — potem odśwież stronę i spróbuj ponownie</li></ul>',
+      'flash-warn':       '⚠️ <b>Od dłuższego czasu wgrywanie nie robi postępu — coś może być nie tak.</b><br>Jeśli procenty nadal rosną, nie odświeżaj strony. Jeśli stoją, sprawdź poniższe i odśwież stronę:<ul><li>Użyj portu <b>UART</b> (nie natywnego USB) — tylko ten działa stabilnie</li><li>Sprawdź czy kabel USB przesyła dane (nie tylko ładuje)</li><li>Podłącz bezpośrednio do komputera — bez hubów USB</li><li>Wejdź ręcznie w tryb wgrywania: przytrzymaj <kbd>BOOT</kbd>, naciśnij <kbd>RST</kbd>, puść <kbd>BOOT</kbd> — potem odśwież stronę i spróbuj ponownie</li></ul>',
       'video-links':      '🎬 <a href="https://youtu.be/5PVop159DK0" target="_blank" rel="noopener">Film instruktażowy na YouTube</a><br>💬 <a href="https://www.elektroda.pl/rtvforum/topic4176357.html" target="_blank" rel="noopener">Wątek na Elektroda.pl</a><br>🎬 <a href="https://www.youtube.com/watch?v=LqdZ1_Y6ivk" target="_blank" rel="noopener">Stara wieża Daewoo + ESP32 = Nowoczesne radio z panelem OLED!</a><br>🎬 <a href="https://youtu.be/ECO3BkdqTG4?si=zr7JrUN2pxAs5iGg" target="_blank" rel="noopener">Radio Internetowe na ESP32-S3-LCD-1.9 — Gotowe w 5 minut!</a>',
     },
     en: {
@@ -1870,7 +1876,7 @@
       'btn-send':         'Send',
       'term-note':        'Works only in <b>Chrome/Edge</b> on desktop. The terminal and installer cannot be connected at the same time — if you just flashed firmware, refresh the page.',
       'note':             '<b>Chrome</b> or <b>Edge</b> browser required on desktop (Web Serial API).<br>Firefox, Safari, and mobile devices are not supported.',
-      'flash-warn':       '⚠️ <b>Flashing has been running for over 90 seconds — something may be wrong.</b><br>Check the following and refresh the page:<ul><li>Use the <b>UART</b> port (not native USB) — only UART works reliably</li><li>Make sure your USB cable supports data transfer (not charge-only)</li><li>Connect directly to your computer — avoid USB hubs</li><li>Enter flash mode manually: hold <kbd>BOOT</kbd>, press <kbd>RST</kbd>, release <kbd>BOOT</kbd> — then refresh and try again</li></ul>',
+      'flash-warn':       '⚠️ <b>Flashing has made no progress for a while — something may be wrong.</b><br>If the percentage is still rising, do not refresh. If it is stuck, check the following and refresh the page:<ul><li>Use the <b>UART</b> port (not native USB) — only UART works reliably</li><li>Make sure your USB cable supports data transfer (not charge-only)</li><li>Connect directly to your computer — avoid USB hubs</li><li>Enter flash mode manually: hold <kbd>BOOT</kbd>, press <kbd>RST</kbd>, release <kbd>BOOT</kbd> — then refresh and try again</li></ul>',
       'video-links':      '🎬 <a href="https://youtu.be/5PVop159DK0" target="_blank" rel="noopener">Video tutorial on YouTube</a><br>💬 <a href="https://www.elektroda.pl/rtvforum/topic4176357.html" target="_blank" rel="noopener">Forum thread on Elektroda.pl</a><br>🎬 <a href="https://www.youtube.com/watch?v=LqdZ1_Y6ivk" target="_blank" rel="noopener">Stara wieża Daewoo + ESP32 = Nowoczesne radio z panelem OLED!</a><br>🎬 <a href="https://youtu.be/ECO3BkdqTG4?si=zr7JrUN2pxAs5iGg" target="_blank" rel="noopener">Radio Internetowe na ESP32-S3-LCD-1.9 — Gotowe w 5 minut!</a>',
     },
     fr: {
@@ -1914,7 +1920,7 @@
       'btn-send':         'Envoyer',
       'term-note':        'Fonctionne uniquement dans <b>Chrome/Edge</b> sur ordinateur. Le terminal et l\'installateur ne peuvent pas être connectés en même temps — si vous venez de flasher le firmware, actualisez la page.',
       'note':             'Navigateur <b>Chrome</b> ou <b>Edge</b> requis sur ordinateur (Web Serial API).<br>Firefox, Safari et les appareils mobiles ne sont pas pris en charge.',
-      'flash-warn':       '⚠️ <b>Le flashage dure depuis plus de 90 secondes — quelque chose semble ne pas aller.</b><br>Vérifiez les points suivants et actualisez la page :<ul><li>Utilisez le port <b>UART</b> (pas l\'USB natif) — seul celui-ci fonctionne de manière fiable</li><li>Vérifiez que le câble USB transfère des données (pas seulement la charge)</li><li>Connectez directement à l\'ordinateur — évitez les hubs USB</li><li>Entrez manuellement en mode flashage : maintenez <kbd>BOOT</kbd>, appuyez sur <kbd>RST</kbd>, relâchez <kbd>BOOT</kbd> — puis actualisez et réessayez</li></ul>',
+      'flash-warn':       '⚠️ <b>Le flashage ne progresse plus depuis un moment — quelque chose semble ne pas aller.</b><br>Si le pourcentage augmente encore, n’actualisez pas. S’il est bloqué, vérifiez les points suivants et actualisez la page :<ul><li>Utilisez le port <b>UART</b> (pas l\'USB natif) — seul celui-ci fonctionne de manière fiable</li><li>Vérifiez que le câble USB transfère des données (pas seulement la charge)</li><li>Connectez directement à l\'ordinateur — évitez les hubs USB</li><li>Entrez manuellement en mode flashage : maintenez <kbd>BOOT</kbd>, appuyez sur <kbd>RST</kbd>, relâchez <kbd>BOOT</kbd> — puis actualisez et réessayez</li></ul>',
       'video-links':      '🎬 <a href="https://youtu.be/5PVop159DK0" target="_blank" rel="noopener">Tutoriel vidéo sur YouTube</a><br>💬 <a href="https://www.elektroda.pl/rtvforum/topic4176357.html" target="_blank" rel="noopener">Sujet sur Elektroda.pl</a><br>🎬 <a href="https://www.youtube.com/watch?v=LqdZ1_Y6ivk" target="_blank" rel="noopener">Stara wieża Daewoo + ESP32 = Nowoczesne radio z panelem OLED!</a><br>🎬 <a href="https://youtu.be/ECO3BkdqTG4?si=zr7JrUN2pxAs5iGg" target="_blank" rel="noopener">Radio Internetowe na ESP32-S3-LCD-1.9 — Gotowe w 5 minut!</a>',
     },
     uk: {
@@ -1958,7 +1964,7 @@
       'btn-send':         'Надіслати',
       'term-note':        'Працює лише в <b>Chrome/Edge</b> на комп’ютері. Термінал та інсталятор не можуть бути підключені одночасно — якщо ви щойно прошивали firmware, оновіть сторінку.',
       'note':             'Потрібен браузер <b>Chrome</b> або <b>Edge</b> на комп’ютері (Web Serial API).<br>Firefox, Safari та мобільні пристрої не підтримуються.',
-      'flash-warn':       '⚠️ <b>Прошивка триває вже понад 90 секунд — можливо, щось не так.</b><br>Перевірте наступне і оновіть сторінку:<ul><li>Використовуйте порт <b>UART</b> (не нативний USB) — лише він працює стабільно</li><li>Перевірте, чи USB-кабель передає дані (а не лише заряджає)</li><li>Підключіть напряму до комп’ютера — без USB-хабів</li><li>Увійдіть у режим прошивки вручну: утримуйте <kbd>BOOT</kbd>, натисніть <kbd>RST</kbd>, відпустіть <kbd>BOOT</kbd> — потім оновіть сторінку і спробуйте ще раз</li></ul>',
+      'flash-warn':       '⚠️ <b>Прошивка вже деякий час не просувається — можливо, щось не так.</b><br>Якщо відсотки ще зростають, не оновлюйте сторінку. Якщо вони стоять, перевірте наступне і оновіть сторінку:<ul><li>Використовуйте порт <b>UART</b> (не нативний USB) — лише він працює стабільно</li><li>Перевірте, чи USB-кабель передає дані (а не лише заряджає)</li><li>Підключіть напряму до комп’ютера — без USB-хабів</li><li>Увійдіть у режим прошивки вручну: утримуйте <kbd>BOOT</kbd>, натисніть <kbd>RST</kbd>, відпустіть <kbd>BOOT</kbd> — потім оновіть сторінку і спробуйте ще раз</li></ul>',
       'video-links':      '🎬 <a href="https://youtu.be/5PVop159DK0" target="_blank" rel="noopener">Відеоінструкція на YouTube</a><br>💬 <a href="https://www.elektroda.pl/rtvforum/topic4176357.html" target="_blank" rel="noopener">Тема на Elektroda.pl</a><br>🎬 <a href="https://www.youtube.com/watch?v=LqdZ1_Y6ivk" target="_blank" rel="noopener">Stara wieża Daewoo + ESP32 = Nowoczesne radio z panelem OLED!</a><br>🎬 <a href="https://youtu.be/ECO3BkdqTG4?si=zr7JrUN2pxAs5iGg" target="_blank" rel="noopener">Radio Internetowe na ESP32-S3-LCD-1.9 — Gotowe w 5 minut!</a>',
     }
   };
@@ -2017,7 +2023,7 @@
       window._espPL.patchLabels(root);
       window._espPL.patchShadow(root);
       root.querySelectorAll('*').forEach(function (el) {
-        if (el.shadowRoot) patchRoot(el.shadowRoot);
+        if (el.shadowRoot && el.tagName !== 'EWT-CONSOLE') patchRoot(el.shadowRoot);
       });
     }
     // Tylko okna biblioteki - strona ma wlasne tlumaczenia, a logi z urzadzenia
@@ -2154,14 +2160,21 @@
     // Okno esp-web-tools (<ewt-install-dialog>) jest doklejane do <body>, a nie
     // do przycisku. Czytamy jego stan zamiast napisow - dziala w kazdym jezyku.
     // Stany: initializing, preparing, erasing, writing, finished, error.
+    // lastDlg: okno zamkniete klawiszem Esc znika z DOM, a wgrywanie trwa dalej
+    var lastDlg = null;
     function installState() {
-      var d = document.querySelector('ewt-install-dialog');
+      lastDlg = document.querySelector('ewt-install-dialog') || lastDlg;
+      var d = lastDlg;
       if (!d || d.getAttribute('state') !== 'INSTALL' || !d._installConfirmed) return null;
       return (d._installState && d._installState.state) || 'initializing';
     }
 
-    // ── Logika 2: ostrzezenie po 90 s (wgrywanie utknelo) ─────────────────────
+    // ── Logika 2: ostrzezenie przy BRAKU POSTEPU (wgrywanie utknelo) ─────────────────────
+    // Liczony jest czas od ostatniej zmiany etapu/procentu, NIE caly czas
+    // instalacji - zdrowe wgrywanie przez UART (115200) trwa okolo 3 minut.
     var STUCK_MS   = 90000;
+    var ERASE_MS   = 240000;   // kasowanie nie raportuje postepu
+    var lastKey    = null;
     var startTime  = null;
     var warned     = false;
     var warnEl     = document.getElementById('flash-warning');
@@ -2204,9 +2217,14 @@
       if (state === 'error') showFailDialog(); else hideFailDialog();
 
       if (state && state !== 'finished' && state !== 'error') {
+        var info = lastDlg._installState && lastDlg._installState.details;
+        var key  = state + ':' + (info && info.percentage);
+        if (key !== lastKey) { lastKey = key; hideWarning(); }
         if (!startTime) startTime = Date.now();
-        if (!warned && Date.now() - startTime >= STUCK_MS) showWarning();
+        var limit = state === 'erasing' ? ERASE_MS : STUCK_MS;
+        if (!warned && Date.now() - startTime >= limit) showWarning();
       } else {
+        lastKey = null;
         hideWarning();
       }
     }, 250);
@@ -2215,7 +2233,7 @@
 
   <!-- Numer builda — widoczny przy błędzie żeby potwierdzić wersję kodu -->
   <div id="_build" style="position:fixed;bottom:4px;right:8px;font-size:10px;
-       opacity:.4;color:#fff;pointer-events:none;z-index:1">build #14</div>
+       opacity:.4;color:#fff;pointer-events:none;z-index:1">build #15</div>
   <div id="_ic" style="position:fixed;bottom:26px;right:8px;font-size:15px;
        font-weight:700;color:#fff;background:rgba(0,0,0,.45);border-radius:8px;
        padding:2px 8px;pointer-events:none;z-index:1">…</div>
